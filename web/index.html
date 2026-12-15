@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>Lab Report Generator &amp; QR Verify · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Lab Reports &amp; QR Verify <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <span class="tag" id="key-print" title="The fingerprint of this laboratory's signing key"></span>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Diagnostic laboratories · India and the Philippines</p>
+    <h1>Lab report generator with a QR that actually verifies the report</h1>
+    <p class="lede">Your own test catalog, with your own reference ranges and the source of each one. Results flagged high or low by an engine that says <em>no range configured</em> rather than quietly calling a result normal. Every report signed with your laboratory's own key, so the QR proves the report came from you and has not been altered — not merely that somebody printed a QR.</p>
+    <div class="who">
+      <span class="pill">Small diagnostic labs, collection centres, polyclinics</span>
+      <span class="pill reg">Reference ranges are the laboratory's own</span>
+      <span class="pill">Runs on your machine · nothing is sent anywhere</span>
+    </div>
+  </section>
+
+  <nav class="tabs seg" aria-label="Sections">
+    <button type="button" data-tab="entry" aria-pressed="true">Enter results</button>
+    <button type="button" data-tab="reports" aria-pressed="false">Reports issued</button>
+    <button type="button" data-tab="catalog" aria-pressed="false">Test catalog</button>
+    <button type="button" data-tab="lab" aria-pressed="false">Laboratory details</button>
+    <button type="button" data-tab="data" aria-pressed="false">Data, keys &amp; privacy</button>
+  </nav>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+
+  <!-- ───────── result entry ───────── -->
+  <section class="card panel" id="panel-entry">
+    <h2>Patient and sample</h2>
+    <div class="row3">
+      <div class="field">
+        <label for="p-name">Patient name <span class="hint">required</span></label>
+        <div class="inp"><input type="text" id="p-name" autocomplete="off"></div>
+      </div>
+      <div class="field">
+        <label for="p-ref">Your reference <span class="hint">OP number, bill number</span></label>
+        <div class="inp"><input type="text" id="p-ref" autocomplete="off"></div>
+      </div>
+      <div class="field">
+        <label for="p-sex">Sex <span class="hint">selects the reference band</span></label>
+        <select id="p-sex">
+          <option value="">Not recorded</option>
+          <option value="male">Male</option>
+          <option value="female">Female</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row4">
+      <div class="field">
+        <label for="p-years">Age — years</label>
+        <div class="inp"><input type="number" id="p-years" min="0" max="130" step="1"></div>
+      </div>
+      <div class="field">
+        <label for="p-months">months</label>
+        <div class="inp"><input type="number" id="p-months" min="0" max="11" step="1"></div>
+      </div>
+      <div class="field">
+        <label for="p-days">days</label>
+        <div class="inp"><input type="number" id="p-days" min="0" max="31" step="1"></div>
+      </div>
+      <div class="field">
+        <label for="p-referrer">Referred by</label>
+        <div class="inp"><input type="text" id="p-referrer" autocomplete="off"></div>
+      </div>
+    </div>
+    <p class="hint">Leave the age boxes empty if the age was not recorded. An age nobody wrote down cannot select an age band, and the tool will say so on every age-banded test rather than measuring the result against the wrong band.</p>
+
+    <div class="row5">
+      <div class="field">
+        <label for="s-type">Sample</label>
+        <div class="inp"><input type="text" id="s-type" placeholder="Whole blood, EDTA" autocomplete="off"></div>
+      </div>
+      <div class="field">
+        <label for="s-collected">Collected on</label>
+        <div class="inp"><input type="date" id="s-collected"></div>
+      </div>
+      <div class="field">
+        <label for="s-time">at <span class="hint">HH:MM, optional</span></label>
+        <div class="inp"><input type="text" id="s-time" placeholder="08:15" autocomplete="off"></div>
+      </div>
+      <div class="field">
+        <label for="s-received">Received on</label>
+        <div class="inp"><input type="date" id="s-received"></div>
+      </div>
+      <div class="field">
+        <label for="s-reported">Report date</label>
+        <div class="inp"><input type="date" id="s-reported"></div>
+      </div>
+    </div>
+
+    <h3 class="sub">Results</h3>
+    <div class="row2 addline">
+      <div class="field">
+        <label for="add-panel">Add a panel</label>
+        <select id="add-panel"></select>
+      </div>
+      <div class="field">
+        <label for="add-test">Add a single test</label>
+        <select id="add-test"></select>
+      </div>
+    </div>
+
+    <div class="tablewrap">
+      <table class="breakdown entry" id="entry-table">
+        <thead>
+          <tr><th>Investigation</th><th class="num">Result</th><th>Unit</th><th class="flagcol">Flag</th><th>Reference range</th><th></th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="entry-empty">No tests on this report yet. Add a panel or a single test above.</p>
+
+    <div class="counts" id="entry-counts"></div>
+    <div id="entry-notes"></div>
+
+    <h3 class="sub">Comment</h3>
+    <div class="field">
+      <label for="r-comment">Printed under the results <span class="hint">clinical comment, sample condition, anything the reader needs</span></label>
+      <textarea id="r-comment" rows="3"></textarea>
+    </div>
+
+    <details class="assumptions" id="amend-box">
+      <summary>This report corrects an earlier one</summary>
+      <p>A report that has been issued is never edited. A correction is a new report that names the one it corrects and says why, and the original stays in the register exactly as it was issued — because that is what makes it a record rather than a draft.</p>
+      <div class="row2">
+        <div class="field">
+          <label for="amend-id">Report number being corrected</label>
+          <div class="inp"><input type="text" id="amend-id" placeholder="LAB-2026-00001" autocomplete="off"></div>
+        </div>
+        <div class="field">
+          <label for="amend-why">Reason for the amendment <span class="hint">printed on the amended report</span></label>
+          <div class="inp"><input type="text" id="amend-why" autocomplete="off"></div>
+        </div>
+      </div>
+    </details>
+
+    <div class="btnrow">
+      <button class="btn primary" type="button" id="issue">Issue and sign this report</button>
+      <button class="btn ghost" type="button" id="clear-entry">Clear the form</button>
+    </div>
+    <p class="note">Issuing writes the report to your data file, signs it with your laboratory's key and gives it a number. It cannot be edited or deleted afterwards.</p>
+  </section>
+
+  <!-- ───────── reports ───────── -->
+  <section class="card panel" id="panel-reports" hidden>
+    <h2>Reports issued</h2>
+    <div class="counts" id="report-counts"></div>
+    <div class="tablewrap">
+      <table class="breakdown board" id="reports-table">
+        <thead>
+          <tr><th>Number</th><th>Issued</th><th>Patient</th><th>Referred by</th><th class="num">Results</th><th>Flags</th><th>Status</th><th></th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="reports-empty" hidden>No reports issued yet.</p>
+    <p class="note">Open takes you to the report page: the printable report, with the verification result at the top. Print it from there — your browser's print dialogue saves it as a PDF, and the verification banner and navigation are left off the paper. <strong>Amend</strong> copies the patient details into the entry form and links the new report to this one.</p>
+  </section>
+
+  <!-- ───────── catalog ───────── -->
+  <section class="card panel" id="panel-catalog" hidden>
+    <h2>Test catalog and reference ranges</h2>
+    <div class="counts" id="catalog-counts"></div>
+    <p class="note"><strong>The reference ranges in this catalog are yours, and setting them correctly is your laboratory's responsibility.</strong> A reference interval belongs to a method, an analyser and a reagent lot, verified against a local population — which is why two labs on the same street legitimately print different ranges for the same test, and why a range has to be re-verified when a method changes. This tool therefore ships <strong>no reference range for any test</strong>: the starter catalog is names, units and print precisions only. Every test below reads <span class="mono" id="norange-word">no range configured</span> until you enter your own, with the source you took it from.</p>
+
+    <div class="row2">
+      <div class="field">
+        <label for="catalog-filter">Show</label>
+        <select id="catalog-filter">
+          <option value="all">All tests</option>
+          <option value="unconfigured">Only tests with no range configured</option>
+          <option value="configured">Only tests with a range</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="catalog-search">Find a test</label>
+        <div class="inp"><input type="text" id="catalog-search" placeholder="haemoglobin, HB, lipid" autocomplete="off"></div>
+      </div>
+    </div>
+
+    <div class="tablewrap">
+      <table class="breakdown board" id="catalog-table">
+        <thead>
+          <tr><th>Code</th><th>Test</th><th>Unit</th><th>Group</th><th>Reference ranges</th><th></th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <h3 class="sub">Add or edit a test</h3>
+    <div class="row4">
+      <div class="field">
+        <label for="t-code">Code</label>
+        <div class="inp"><input type="text" id="t-code" autocomplete="off"></div>
+      </div>
+      <div class="field">
+        <label for="t-name">Name</label>
+        <div class="inp"><input type="text" id="t-name" autocomplete="off"></div>
+      </div>
+      <div class="field">
+        <label for="t-unit">Unit</label>
+        <div class="inp"><input type="text" id="t-unit" autocomplete="off"></div>
+      </div>
+      <div class="field">
+        <label for="t-group">Group</label>
+        <div class="inp"><input type="text" id="t-group" autocomplete="off"></div>
+      </div>
+    </div>
+    <div class="row4">
+      <div class="field">
+        <label for="t-method">Method <span class="hint">printed beside the test</span></label>
+        <div class="inp"><input type="text" id="t-method" autocomplete="off"></div>
+      </div>
+      <div class="field">
+        <label for="t-decimals">Decimal places</label>
+        <div class="inp"><input type="number" id="t-decimals" min="0" max="6" step="1" value="1"></div>
+      </div>
+      <div class="field">
+        <label for="t-qual">Reported in words</label>
+        <select id="t-qual">
+          <option value="no">No — a number</option>
+          <option value="yes">Yes — words, never flagged</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="t-expected">Expected value <span class="hint">for a test reported in words</span></label>
+        <div class="inp"><input type="text" id="t-expected" placeholder="Nil / Non-reactive" autocomplete="off"></div>
+      </div>
+    </div>
+
+    <h4 class="sub">Reference bands for this test</h4>
+    <p class="hint">One band per age and sex group. Age bands are half-open: <em>from</em> is included and <em>to</em> is not, so 0–1 year followed by 1–5 years meet exactly, with no overlap and no gap. Leave <em>to</em> empty for "and over". Mark each limit inclusive or exclusive: a range written 13.0–17.0 has inclusive limits, a target written &lt; 200 has an exclusive upper limit, and the difference decides the flag on every patient sitting on the boundary.</p>
+    <div class="tablewrap">
+      <table class="breakdown board" id="bands-table">
+        <thead>
+          <tr><th>Sex</th><th>Age from</th><th>Age to</th><th>Lower limit</th><th>Upper limit</th><th>Source</th><th>Note</th><th></th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="btnrow">
+      <button class="btn ghost" type="button" id="add-band">Add a band</button>
+      <button class="btn primary" type="button" id="save-test">Save this test</button>
+      <button class="btn ghost" type="button" id="reset-test">Start a new test</button>
+    </div>
+  </section>
+
+  <!-- ───────── lab details ───────── -->
+  <section class="card panel" id="panel-lab" hidden>
+    <h2>Laboratory details</h2>
+    <p class="note">Everything here is printed on your reports exactly as you type it. The tool makes no claim about accreditation, licensing or qualifications on your behalf and checks nothing — what goes on the letterhead is what you are entitled to put there. <strong>Check the current rules</strong> for what your own registration or accreditation requires to appear on a report.</p>
+    <div class="row2">
+      <div class="field">
+        <label for="l-name">Laboratory name</label>
+        <div class="inp"><input type="text" id="l-name" autocomplete="off"></div>
+      </div>
+      <div class="field">
+        <label for="l-prefix">Report number prefix</label>
+        <div class="inp"><input type="text" id="l-prefix" placeholder="SDC" autocomplete="off"></div>
+      </div>
+    </div>
+    <div class="field">
+      <label for="l-address">Address</label>
+      <textarea id="l-address" rows="3"></textarea>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label for="l-phone">Telephone</label>
+        <div class="inp"><input type="text" id="l-phone" autocomplete="off"></div>
+      </div>
+      <div class="field">
+        <label for="l-email">Email</label>
+        <div class="inp"><input type="text" id="l-email" autocomplete="off"></div>
+      </div>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label for="l-reglabel">Registration label <span class="hint">your words — check current rules</span></label>
+        <div class="inp"><input type="text" id="l-reglabel" placeholder="NABL accreditation no. / DOH licence to operate no." autocomplete="off"></div>
+      </div>
+      <div class="field">
+        <label for="l-regnum">Registration number</label>
+        <div class="inp"><input type="text" id="l-regnum" autocomplete="off"></div>
+      </div>
+    </div>
+    <div class="row3">
+      <div class="field">
+        <label for="l-path">Pathologist signing reports</label>
+        <div class="inp"><input type="text" id="l-path" autocomplete="off"></div>
+      </div>
+      <div class="field">
+        <label for="l-quals">Qualifications</label>
+        <div class="inp"><input type="text" id="l-quals" autocomplete="off"></div>
+      </div>
+      <div class="field">
+        <label for="l-pathreg">Council registration number</label>
+        <div class="inp"><input type="text" id="l-pathreg" autocomplete="off"></div>
+      </div>
+    </div>
+    <div class="field">
+      <label for="l-base">Address this instance is reachable at <span class="hint">goes into every QR — the phone scanning it has to be able to reach this</span></label>
+      <div class="inp"><input type="text" id="l-base" placeholder="http://127.0.0.1:8080" autocomplete="off"></div>
+    </div>
+    <p class="hint">A QR pointing at <code>127.0.0.1</code> only works on this machine. For a doctor to scan it, the address has to be one their phone can reach — your clinic's network, or a name you have pointed at this machine. The tool never contacts that address itself; it only writes it into the QR.</p>
+    <div class="field">
+      <label for="l-footer">Footer printed on every report</label>
+      <textarea id="l-footer" rows="2" placeholder="Results relate only to the sample received. Not for medico-legal purposes."></textarea>
+    </div>
+    <div class="btnrow">
+      <button class="btn primary" type="button" id="save-lab">Save laboratory details</button>
+    </div>
+  </section>
+
+  <!-- ───────── data ───────── -->
+  <section class="card panel" id="panel-data" hidden>
+    <h2>What is stored, and who can read it</h2>
+    <dl class="files">
+      <dt>Data file</dt><dd><code id="data-file"></code></dd>
+      <dt>Signing key</dt><dd><code id="key-file"></code></dd>
+      <dt>Key fingerprint</dt><dd><code id="key-fingerprint"></code></dd>
+    </dl>
+    <p class="note"><strong>The data file holds patients' names and their results. That is health data about named people.</strong> It is written owner-only (mode 0600) and it stays on this machine: the tool makes no outbound connection of any kind. It can be read by the operating-system account that runs this tool, by anybody with administrator access to this machine, by anybody who can open a terminal on it while you are logged in, and by anybody holding a copy of a backup that includes it. Nobody else — there is no account, no server and no cloud.</p>
+    <p class="note"><strong>The signing key is your laboratory's identity.</strong> Anybody who copies that file can issue reports that verify as yours. Keep it out of shared backups and out of version control. The public half is meant to be published: print the fingerprint above on your reports and your board, so a doctor can tell a report of yours from a report claiming to be yours.</p>
+    <div class="btnrow">
+      <button class="btn ghost" type="button" id="dl-pubkey">Download the public key (PEM)</button>
+      <button class="btn ghost" type="button" id="dl-catalog">Export the test catalog (CSV)</button>
+      <button class="btn ghost" type="button" id="dl-register">Export the dispatch register (CSV)</button>
+    </div>
+    <p class="hint">The dispatch register carries patients' names and the counts on each report, not the results. Both exports land wherever your browser puts downloads, which is outside this tool's control.</p>
+
+    <h3 class="sub">Import a test catalog</h3>
+    <p class="hint">Entering forty reference ranges is a spreadsheet job. Export the catalog, fill in the range columns from your analyser and kit inserts, and import it back. <strong>An import replaces the whole catalog.</strong> Reports already issued are untouched: each one keeps its own frozen copy of every range it printed.</p>
+    <div class="field">
+      <label for="import-file">Catalog CSV</label>
+      <input type="file" id="import-file" accept=".csv,text/csv">
+    </div>
+    <div class="btnrow">
+      <button class="btn primary" type="button" id="do-import">Import and replace the catalog</button>
+    </div>
+    <div id="import-result"></div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

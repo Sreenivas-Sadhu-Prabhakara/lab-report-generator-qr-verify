@@ -1,0 +1,104 @@
+/* Lab report generator — the few components the shared kit does not carry:
+   the result-entry grid with its live flag column, the reference-band editor,
+   and the chips that say what a flag is based on. Everything is built from the
+   kit's own tokens so light and dark both work without a second palette. */
+
+.tabs { margin: 18px 0; }
+.panel { margin-bottom: 22px; }
+.panel h3.sub { margin: 26px 0 6px; font-size: 1rem; }
+.panel h4.sub { margin: 20px 0 4px; font-size: .9rem; color: var(--ink-2); }
+.panel p.hint, .panel > p.hint { font-size: .85rem; color: var(--ink-3); max-width: 78ch; margin: 0 0 12px; }
+
+.flash { font-size: .88rem; border-radius: 8px; padding: 10px 14px; margin: 0 0 16px;
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--ink-2); }
+.flash[data-level="bad"] { border-left: 3px solid var(--bad); color: var(--bad); }
+.flash[data-level="ok"] { border-left: 3px solid var(--ok); color: var(--ok); }
+
+.empty { font-size: .9rem; color: var(--ink-3); }
+.mono { font-family: var(--mono); }
+.small { font-size: .82rem; color: var(--ink-3); }
+
+.row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.row4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+@media (min-width: 760px) { .row4 { grid-template-columns: repeat(4, 1fr); } }
+.row5 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+@media (min-width: 760px) { .row5 { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 1020px) { .row5 { grid-template-columns: repeat(5, 1fr); } }
+@media (max-width: 620px) { .row3 { grid-template-columns: 1fr; } }
+
+textarea { width: 100%; font: inherit; font-size: .92rem; color: var(--ink); background: var(--surface-2);
+  border: 1px solid var(--line-2); border-radius: 8px; padding: 9px 11px; resize: vertical; }
+textarea:focus { outline: 2px solid var(--tool); outline-offset: 1px; }
+input[type=file] { font-size: .86rem; color: var(--ink-2); }
+
+/* counts strip */
+.counts { display: flex; gap: 10px; flex-wrap: wrap; margin: 16px 0; }
+.counts .c { flex: 1 1 96px; border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--surface-2); padding: 9px 11px; }
+.counts .c .n { font-size: 1.4rem; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.counts .c .l { font-size: .7rem; color: var(--ink-3); text-transform: uppercase; letter-spacing: .04em; }
+.counts .c.red { border-left: 3px solid var(--bad); }
+.counts .c.red .n { color: var(--bad); }
+.counts .c.amber { border-left: 3px solid var(--warn); }
+.counts .c.amber .n { color: var(--warn); }
+.counts .c.green { border-left: 3px solid var(--ok); }
+.counts .c.green .n { color: var(--ok); }
+.counts .c.grey { border-left: 3px solid var(--line-2); }
+
+.chip { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono);
+  font-size: .7rem; padding: 3px 8px; border-radius: 6px; white-space: nowrap; margin: 1px 4px 1px 0;
+  border: 1px solid var(--line-2); background: var(--surface-2); color: var(--ink-2); }
+.chip.red { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, var(--line)); }
+.chip.amber { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, var(--line)); }
+.chip.green { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, var(--line)); }
+
+.tablewrap { overflow-x: auto; }
+.breakdown.board th, .breakdown.entry th { white-space: nowrap; }
+.breakdown td { vertical-align: top; }
+.breakdown td.actions { white-space: nowrap; text-align: right; }
+
+.linkish { background: none; border: 0; padding: 2px 6px; margin-left: 4px; cursor: pointer;
+  font: inherit; font-size: .82rem; color: var(--tool-text); text-decoration: underline;
+  text-underline-offset: 2px; border-radius: 4px; }
+.linkish:hover { background: var(--surface-2); }
+
+/* result entry */
+.addline { margin-top: 6px; }
+.breakdown.entry input[type=text] { width: 100%; min-width: 86px; text-align: right;
+  font-family: var(--mono); font-size: .9rem; }
+.breakdown.entry td.num { width: 120px; }
+.breakdown .test .tname { display: block; }
+.breakdown .test .tcode { display: block; font-family: var(--mono); font-size: .7rem; color: var(--ink-3); }
+.breakdown .unit { font-size: .82rem; color: var(--ink-3); white-space: nowrap; }
+.breakdown .flagcol { width: 86px; }
+.breakdown .range { font-size: .82rem; color: var(--ink-2); min-width: 200px; }
+.breakdown .range .rangetext { display: block; font-family: var(--mono); }
+.breakdown .range .band, .breakdown .range .src { display: block; font-size: .72rem; color: var(--ink-3); }
+.breakdown .bandline { display: block; font-family: var(--mono); font-size: .76rem; }
+
+.flag { font-family: var(--mono); font-size: .72rem; font-weight: 700; letter-spacing: .04em; }
+tr[data-outcome="high"] .flag, tr[data-outcome="low"] .flag { color: var(--bad); }
+tr[data-outcome="high"], tr[data-outcome="low"] { background: color-mix(in srgb, var(--bad) 5%, transparent); }
+tr[data-outcome="high"] .value, tr[data-outcome="low"] .value { color: var(--bad); font-weight: 700; }
+tr[data-outcome="no-range-configured"] .rangetext { color: var(--warn); }
+tr[data-outcome="range-conflict"] .flag { color: var(--warn); }
+tr[data-outcome="range-conflict"] { background: color-mix(in srgb, var(--warn) 7%, transparent); }
+
+.warnnote { font-size: .85rem; border-left: 3px solid var(--warn); background: var(--surface-2);
+  color: var(--ink-2); padding: 9px 12px; border-radius: 0 8px 8px 0; margin: 0 0 8px; }
+
+/* the reference-band editor */
+#bands-table input[type=text] { width: 100%; min-width: 72px; font-family: var(--mono); font-size: .84rem; }
+#bands-table input.age, #bands-table input.lim { min-width: 60px; text-align: right; }
+#bands-table select { font-size: .8rem; padding: 4px 6px; }
+#bands-table td.limit select.incl { margin-top: 4px; width: 100%; }
+
+dl.files { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0 0 16px;
+  font-size: .86rem; align-items: baseline; }
+dl.files dt { color: var(--ink-3); }
+dl.files dd { margin: 0; overflow-wrap: anywhere; }
+
+ul.warnings { font-size: .82rem; color: var(--warn); margin: 8px 0 0; padding-left: 20px; }
+ul.warnings li { margin-bottom: 3px; }
+
+@media (max-width: 620px) { #key-print { display: none; } }

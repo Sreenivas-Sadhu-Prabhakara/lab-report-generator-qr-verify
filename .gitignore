@@ -1,0 +1,27 @@
+# the built binary
+/lab-report-generator-qr-verify
+/lab-report-generator-qr-verify.exe
+
+# patients' names and results. Never commit this.
+*-data.json
+*-data.json.tmp-*
+
+# the laboratory's signing identity. Never commit this.
+lab-signing-key.json
+*signing-key.json
+*signing-key.json.tmp-*
+
+# exports
+test-catalog.csv
+dispatch-register.csv
+lab-public-key.pem
+
+# scratch space for this build
+.tmp/
+
+# editor and OS litter
+.DS_Store
+*.swp
+*~
+.idea/
+.vscode/

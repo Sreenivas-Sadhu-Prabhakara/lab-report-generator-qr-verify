@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>Lab Report Generator &amp; QR Verify · Open MSME</title>
+<meta name="description" content="A free, single-binary lab report generator for small diagnostic laboratories in India and the Philippines. The laboratory's own test catalog and reference ranges, high/low flagging that says &quot;no range configured&quot; rather than calling a result normal, append-only reports with amendments, and a QR that carries an Ed25519 signature so verification does not depend on trusting whoever served the page.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Lab Reports &amp; QR Verify <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Diagnostic laboratories · India and the Philippines</p>
+    <h1>Lab report generator with a QR that actually verifies the report</h1>
+    <p class="lede">A small laboratory types its reports in a word processor, with reference ranges copied from whatever was to hand, and a doctor holding one of those reports has no way to tell it from a forgery — because a lab report is a letterhead and a table, and anyone can print both. This tool fixes the second problem properly and refuses to pretend it has fixed the first.</p>
+    <div class="who">
+      <span class="pill">Small diagnostic labs, collection centres, polyclinics</span>
+      <span class="pill reg">ISO 15189 · NABL 112 · DOH licensing — named, not reproduced</span>
+      <span class="pill">One binary, runs on your own machine</span>
+    </div>
+  </section>
+
+  <div class="prose">
+
+    <h2>The two problems</h2>
+
+    <p><strong>A forged report is indistinguishable from a real one.</strong> Reports circulate as photographs on messaging apps. A fit-to-work certificate, a pre-employment screen, an insurance medical — all of them are a picture of a page, and a picture of a page can be edited in a minute. Putting a QR on the report does not help if the QR only encodes a web address: anyone printing a forgery can print a QR that points wherever they like.</p>
+
+    <p><strong>Reference ranges are not a lookup table.</strong> This is the part most software gets wrong, and getting it wrong puts a wrong high or low flag on a real patient's report. A reference interval is a property of a particular measurement on a particular analyser with a particular reagent lot, verified against a particular local population. Two laboratories on the same street legitimately print different ranges for the same test, and a range has to be re-verified when the method changes. A program that ships a plausible-looking table of ranges is shipping wrong flags.</p>
+
+    <h2>What this tool does about them</h2>
+
+    <h3>It signs every report, and the QR carries the signature</h3>
+    <p>On first run the tool generates an <strong>Ed25519</strong> key pair and writes it to a key file of its own. Every report that is issued is signed over a canonical rendering of the <em>whole</em> report: the number, the issue time, the laboratory, the patient, every result with the reference range and the source it was measured against, the comment, and the amendment link. The QR encodes the laboratory's own address, the report number and that signature.</p>
+    <p>The verification page checks the signature against the stored report. So the page is not asking you to trust it — the proof travels with the link:</p>
+    <ul>
+      <li>Change one digit of one result in the stored data and the signature stops matching. The page says so and shows nothing.</li>
+      <li>Copy a genuine QR onto a different report and it will not match that report's contents.</li>
+      <li>Sign with your own key instead and the fingerprint will not be the laboratory's. The page says that too, as its own answer, neither valid nor altered.</li>
+    </ul>
+    <p>And you do not have to take this program's word for any of it. <code>/api/verify</code> hands back the exact bytes that were signed, the signature and the public key, and <code>/api/public-key.pem</code> serves the key in the standard PEM form, so the check runs under <code>openssl</code> or any Ed25519 library on earth.</p>
+    <p><strong>What the signature proves:</strong> that the report came from the holder of that laboratory's signing key, and that not one character of it has been altered since. <strong>What it does not prove:</strong> that the result is clinically correct, that the right sample was tested, or that the reference ranges were the right ones. It is a seal on the envelope, not a review of the letter — and the verification page says exactly that, every time.</p>
+
+    <h3>It ships no reference range for any test, and says so on the report</h3>
+    <p>The starter catalog is around forty-five common tests with their <strong>names, units and print precisions</strong> — matters of nomenclature, not clinical claims. Not one of them carries a reference interval. You enter your own, from your analyser inserts, your kit inserts or your own verified study, and <strong>every band you enter must name its source</strong>; the tool refuses a band without one, and prints the source beside the range on the report.</p>
+    <p>Until you do, every one of those tests reports as <code>no range configured</code> — in the reference-range column, on screen and on paper, with no high or low flag and a note at the foot of the report counting how many results are in that state. A blank cell would read as "within normal limits" to anybody looking at it. That is the single most important line of code in this repository, and it has a test of its own that fails if a result with no configured range is ever reported as normal.</p>
+
+    <h3>The flagging engine, which is the real work</h3>
+    <p>Deciding <em>which</em> band applies to <em>this</em> patient is where the errors hide, so the rules are explicit and every one of them is covered by a table-driven test:</p>
+    <ul>
+      <li><strong>Age bands are half-open.</strong> From is included, to is excluded. Bands written 0–1 year and 1–5 years meet exactly, with no overlap and no gap, and a child on their first birthday lands in the second band.</li>
+      <li><strong>A newborn is not an unrecorded age.</strong> Nought days old selects the neonatal band; an age nobody wrote down selects nothing at all, and every age-banded test on that report says so.</li>
+      <li><strong>Limits are inclusive or exclusive, one end at a time.</strong> A range written 13.0–17.0 means 13.0 is normal. A target written &lt; 200 means 200 is already out. The difference decides the flag on every patient sitting exactly on the boundary, and both are recorded per limit rather than assumed.</li>
+      <li><strong>A band for the patient's own sex beats an any-sex band</strong>, and a sex nobody recorded cannot select a sex-specific band.</li>
+      <li><strong>Two bands that both match is a catalog error, not a coin toss.</strong> The engine refuses to pick one, names both, and applies no flag.</li>
+      <li><strong>A result that is not a number is never flagged.</strong> Qualitative tests print beside the expected value; a numeric test given "trace" or "&lt; 0.01" is reported as entered and marked not numeric.</li>
+    </ul>
+    <p>Comparisons are exact decimal arithmetic, never binary floating point. A haemoglobin of exactly 13.0 against a lower limit of 13.0 comes out normal on every machine, every time — a float64 cannot promise that, and a flag produced by a rounding artefact is a safety defect, not a cosmetic one.</p>
+
+    <h3>Reports are records, so they are append-only</h3>
+    <p>A report that has been issued is never edited, never re-dated and never deleted — there is no code in this tool that does any of those things. A correction is a <strong>new report</strong> that names the one it corrects and says why, and the original stays in the register exactly as it was issued, still verifying.</p>
+    <p>Nothing is written onto the original when it is superseded either, because that would be an edit to a record. The relationship is read back out of the register, so the original's own verification page shows, in red: <em>this report has been amended; a corrected report was issued on this date; do not act on this copy.</em> Whoever is holding the old photograph is the person who most needs to know.</p>
+    <p>The tool will not back-date, either. The issue time comes from the machine's clock, not from the form, and a clock that has gone behind the last report issued is an error the laboratory is told to correct rather than something the tool quietly accepts.</p>
+
+    <h2>A worked example</h2>
+    <p>A 47-year-old man, sample collected at 08:15. The laboratory has entered its own haemoglobin ranges from the analyser insert and has not yet entered any for the leucocyte or platelet counts.</p>
+<pre>SLDC-2026-00001                          Sri Lakshmi Diagnostic Centre
+Ramesh Kumar · OP-4417 · Male · 47 years · referred by Dr S Prakash
+Collected 15 Dec 2026 at 08:15 · reported 15 Dec 2026
+
+INVESTIGATION            RESULT   UNIT     FLAG   REFERENCE RANGE
+Haemoglobin                11.2   g/dL     LOW    13.0 – 17.0
+                                                  Male, 18 years and over
+                                                  Source: Sysmex XN-550 reagent insert rev 2024-03
+Total leucocyte count       9.4   10^9/L    —     no range configured
+Platelet count              250   10^9/L    —     no range configured
+
+NOTES
+· 2 result(s) on this report have no reference range configured in the
+  catalog and carry no high or low flag.</pre>
+    <p>The same patient's result of <strong>12.5</strong> would read LOW against that male band and <strong>normal</strong> against the laboratory's female band — which is the whole reason band selection has to be explicit. And a result of exactly <strong>13.0</strong> reads normal, because that laboratory marked its lower limit inclusive.</p>
+
+    <h2>Who it's for</h2>
+    <p>Small diagnostic laboratories, collection centres and polyclinics in <strong>India</strong> and the <strong>Philippines</strong> — the ones where the person entering results is also the person at the counter, and where the reporting software is a word-processor template that somebody copied from somewhere.</p>
+
+    <h2>The standards, named and not reproduced</h2>
+    <p>Three real things govern this work, and this tool <strong>names them and stops there</strong>. It does not reproduce their text, it does not cite clause numbers, and it emphatically does not certify that anything you print with it complies with them.</p>
+    <table class="breakdown">
+      <thead><tr><th>Instrument</th><th>What it is</th><th>What this tool does</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>ISO 15189</strong></td>
+          <td>The international standard for medical laboratories — requirements for quality and competence. The current edition is ISO 15189:2022.</td>
+          <td>Shapes why reference intervals are the laboratory's own to establish, verify and review. Read the current edition; nothing of it is quoted here.</td>
+        </tr>
+        <tr>
+          <td><strong>NABL 112</strong></td>
+          <td>The National Accreditation Board for Testing and Calibration Laboratories' specific criteria for medical laboratories, in India.</td>
+          <td>Named as the place to look for what an accredited Indian laboratory's report has to contain. The tool checks nothing and claims nothing on your behalf.</td>
+        </tr>
+        <tr>
+          <td><strong>DOH licensing</strong></td>
+          <td>In the Philippines, clinical laboratories are licensed by the Department of Health, which also runs the national reference laboratories.</td>
+          <td>The licence label and number are free-text fields you fill in. What must appear on a report is set by the Department's own current issuances — <em>check current rules</em>.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>Every registration label on the letterhead is a field you type, labelled <em>check current rules</em>, because what a laboratory may print about its accreditation or licence is a matter between the laboratory and its regulator, and no program should be asserting it for you.</p>
+
+    <h2>Install &amp; run</h2>
+    <p>One binary, nothing outside the Go standard library. With Go 1.25 or later:</p>
+<pre># build it once, then run the binary anywhere
+go build -o lab-report-generator-qr-verify .
+./lab-report-generator-qr-verify
+
+# or run it straight from the source directory
+go run .
+
+# choose a different port, data file or key file
+./lab-report-generator-qr-verify -addr 127.0.0.1:8137 \
+    -data ~/lab/reports.json -key ~/lab/signing-key.json
+
+# run the tests
+go test ./...</pre>
+    <p>Then open <code>http://127.0.0.1:8080/</code>. Start under <strong>Laboratory details</strong>: the name, the address, and the address this instance is reachable at — that last one goes into every QR, so it has to be something the phone scanning it can reach. Then give your tests their reference ranges, either one at a time or by exporting the catalog as a CSV, filling in the range columns from your inserts and importing it back.</p>
+
+    <h2>What it stores, and who can read it</h2>
+    <p><strong>Two files, deliberately.</strong></p>
+    <p>The <strong>data file</strong> holds the laboratory's details, its catalog, and every report it has issued — patients' names and their results. That is health data about named people. It is written owner-only (mode 0600), atomically, and it never leaves the machine. It can be read by the operating-system account that runs the tool, by anybody with administrator access to that machine, by anybody who can open a terminal on it while that account is logged in, and by anybody holding a copy of a backup that includes it. <strong>Nobody else</strong> — there is no account, no server, no cloud and no outbound connection of any kind: no telemetry, no analytics, no update check, no third-party script or font.</p>
+    <p>The <strong>key file</strong> holds the signing key. It is the laboratory's identity: anybody who copies it can issue reports that verify as yours. It is a separate file precisely so that it can be kept out of the backup that gets emailed around, and it is in this repository's <code>.gitignore</code> along with the data file.</p>
+    <p>The public half is meant to be published. The fingerprint is printed on every report and shown in the interface; put it on your board, so a doctor can tell a report of yours from a report claiming to be yours.</p>
+    <p><strong>A link with a valid signature shows the report.</strong> That is the point — a doctor scans the QR and reads the result. It also means anybody holding the QR can read it, exactly as anybody holding the paper can. Without a valid signature the page shows nothing at all, so report numbers cannot be walked on an instance that has been put on a network.</p>
+
+    <h2>Features</h2>
+    <div class="featgrid">
+      <div class="feat">
+        <h3>Your catalog, your ranges, your sources</h3>
+        <p>Around forty-five starter tests with names, units and precisions and no reference interval anywhere. Every band you add carries the insert or study it came from, and the source prints beside the range.</p>
+      </div>
+      <div class="feat">
+        <h3>"No range configured", never "normal"</h3>
+        <p>A test with no band, or no band that fits this patient, says so in the reference-range column and carries no flag. A note at the foot of the report counts them.</p>
+      </div>
+      <div class="feat">
+        <h3>Age and sex band selection</h3>
+        <p>Half-open age bands, a newborn distinguished from an unrecorded age, sex-specific bands beating any-sex bands, and overlapping bands reported as a catalog error rather than resolved by guesswork.</p>
+      </div>
+      <div class="feat">
+        <h3>Inclusive and exclusive limits</h3>
+        <p>Each end of each band is marked inclusive or exclusive, because 13.0–17.0 and &lt; 200 are written differently for a reason and the boundary patient is the one it decides.</p>
+      </div>
+      <div class="feat">
+        <h3>Exact decimal arithmetic</h3>
+        <p>Results and limits are compared as the digits that were typed, never as binary floats. The boundary case comes out the same on every machine.</p>
+      </div>
+      <div class="feat">
+        <h3>Ed25519-signed reports</h3>
+        <p>A canonical, length-prefixed rendering of the whole report, signed on issue. The payload cannot be re-framed by typing separators into a text field — there is a test for that specific attack.</p>
+      </div>
+      <div class="feat">
+        <h3>A QR a camera actually reads</h3>
+        <p>A real QR encoder in the standard library: Reed-Solomon over GF(256), the published mask penalty rules, BCH-protected format information. Cross-checked against the module geometry and read back by an independently written decoder in the tests.</p>
+      </div>
+      <div class="feat">
+        <h3>Append-only, with amendments</h3>
+        <p>Issued reports are never edited or deleted. A correction is a new report that names the original; the original keeps saying what it said and warns, in red, that it has been superseded.</p>
+      </div>
+      <div class="feat">
+        <h3>Print is the PDF</h3>
+        <p>The report page prints to paper or to PDF through your browser, with the verification banner and the navigation left off the paper. No PDF writer, no fonts to embed, no second layout to keep in step.</p>
+      </div>
+      <div class="feat">
+        <h3>Spreadsheet in and out</h3>
+        <p>The whole catalog exports as one CSV and comes back the same way, with ages written as 30d, 6m or 12y. A bad row is a warning naming the line, not a refused file.</p>
+      </div>
+      <div class="feat">
+        <h3>Independent verification</h3>
+        <p>The signed bytes, the signature and the public key are all served, in PEM as well as base64, so anybody can check a report with openssl instead of trusting this program.</p>
+      </div>
+      <div class="feat">
+        <h3>Nothing leaves the machine</h3>
+        <p>No account, no telemetry, no update check, no third-party script or font, no outbound call of any kind. Two local files, both owner-only.</p>
+      </div>
+    </div>
+
+    <h2>Scope, and where we stopped short</h2>
+
+    <details class="assumptions">
+      <summary>What this tool deliberately does not do</summary>
+      <p><strong>It ships no reference interval, for any test, in any population.</strong> Not one. See above — this is the whole point, not an omission to be fixed later.</p>
+      <p><strong>It has no critical-value or panic-value limits.</strong> A critical limit — the result that means telephone the physician now — is even more specific to a laboratory and its patient population than a reference interval, and shipping a plausible one would be the same mistake in a more dangerous place. If your laboratory has a critical-value policy, it stays where it is.</p>
+      <p><strong>It does not interpret.</strong> There is no "suggestive of", no diagnosis, no delta check against the patient's previous result, no calculated ratios or indices. It flags against the range you set, and that is all.</p>
+      <p><strong>It is not an analyser interface.</strong> Results are typed in. There is no HL7, no ASTM, no LIS link and no instrument driver.</p>
+      <p><strong>It does not write PDF files.</strong> The report page prints through the browser, which is also how you get a PDF. A PDF writer would be several hundred lines of font handling to produce a worse-looking page than the browser already produces.</p>
+      <p><strong>It does not check compliance with anything.</strong> Naming ISO 15189, NABL 112 or DOH licensing is not a claim that a report printed from this tool satisfies them. Read the current editions.</p>
+      <p><strong>It has no users, roles or passwords.</strong> It binds to the loopback address and trusts whoever is at the keyboard, which is the right model for a machine behind the counter and the wrong one for an instance on the open internet. The verification page is the exception: it shows nothing without a valid signature.</p>
+      <p><strong>Error correction level M, versions 1 to 20.</strong> The QR encoder covers byte mode at the usual default error-correction level, up to 666 bytes — far more than a verification URL needs. It is not a general-purpose QR library.</p>
+      <p><strong>Age conversions are conventional.</strong> A year is 365 days and a month is 30 days, applied identically to the band and to the patient's age so the two always agree with each other. A laboratory with bands that turn on an exact calendar age should write the bands in days.</p>
+    </details>
+
+    <div class="note">
+      <p><strong>The reference ranges are the laboratory's responsibility to set, verify and keep current.</strong> This tool applies the ranges it is given, exactly as given, and tells you plainly when it has not been given any. It does not know what your analyser is, what reagent lot you are on, or what your local population looks like, and it will never guess.</p>
+      <p>This is reporting software, not a clinical decision aid, and not a medical device. A flag on a report is an arithmetic comparison against a number somebody typed in — not an opinion. Every report must be reviewed and signed by the person your jurisdiction says may sign it, and interpreted by a physician in the clinical context.</p>
+      <p>A valid signature proves provenance and integrity. It does not prove the result is right.</p>
+    </div>
+
+  </div>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+</body>
+</html>

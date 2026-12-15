@@ -1,0 +1,110 @@
+/* The report page: on screen it is a verification result with the report under
+   it; on paper it is the report alone. One template serves both, and the print
+   stylesheet decides what is furniture and what is the record. */
+
+.reportpage .wrap { max-width: 900px; }
+
+.verdict { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2);
+  padding: 18px 20px; margin: 22px 0; border-left: 4px solid var(--ink-3); }
+.verdict h1 { font-size: 1.22rem; margin: 0 0 8px; line-height: 1.3; }
+.verdict p { font-size: .9rem; color: var(--ink-2); margin: 0 0 10px; max-width: 80ch; }
+.verdict p.small { font-size: .8rem; color: var(--ink-3); }
+.verdict[data-outcome="valid"] { border-left-color: var(--ok); }
+.verdict[data-outcome="valid"] h1 { color: var(--ok); }
+.verdict[data-outcome="altered-or-wrong-signature"] { border-left-color: var(--bad); }
+.verdict[data-outcome="altered-or-wrong-signature"] h1 { color: var(--bad); }
+.verdict[data-outcome="not-found"] { border-left-color: var(--bad); }
+.verdict[data-outcome="not-found"] h1 { color: var(--bad); }
+.verdict[data-outcome="signed-by-another-key"] { border-left-color: var(--warn); }
+.verdict[data-outcome="signed-by-another-key"] h1 { color: var(--warn); }
+.verdict[data-outcome="unreadable"] { border-left-color: var(--warn); }
+.verdict[data-outcome="unreadable"] h1 { color: var(--warn); }
+
+dl.proof { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 0 0 12px;
+  font-size: .82rem; align-items: baseline; }
+dl.proof dt { color: var(--ink-3); }
+dl.proof dd { margin: 0; font-family: var(--mono); overflow-wrap: anywhere; }
+dl.proof code.digest { font-size: .74rem; }
+
+.superseded, .amendment { border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 14px 18px; margin: 0 0 18px; background: var(--surface-2); }
+.superseded { border-left: 4px solid var(--bad); }
+.superseded h2 { color: var(--bad); font-size: 1.02rem; margin: 0 0 8px; }
+.amendment { border-left: 4px solid var(--warn); }
+.amendment h2 { color: var(--warn); font-size: 1.02rem; margin: 0 0 8px; }
+.superseded p, .amendment p { font-size: .88rem; color: var(--ink-2); margin: 0 0 6px; }
+
+.sheet { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);
+  padding: 26px 28px; margin: 0 0 20px; }
+
+.letterhead { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap;
+  border-bottom: 2px solid var(--ink); padding-bottom: 14px; margin-bottom: 16px; }
+.letterhead h2 { font-size: 1.3rem; margin: 0 0 4px; letter-spacing: -.01em; }
+.letterhead .addr { font-size: .84rem; color: var(--ink-2); margin: 0 0 4px; }
+.letterhead .contact span { font-size: .82rem; color: var(--ink-3); margin-right: 12px; }
+.letterhead .contact { margin: 0 0 4px; }
+.letterhead .reg { font-size: .8rem; color: var(--ink-3); margin: 0; }
+.letterhead .num { text-align: right; }
+.letterhead .num .label { font-size: .68rem; text-transform: uppercase; letter-spacing: .05em;
+  color: var(--ink-3); margin: 0; }
+.letterhead .num .value { font-family: var(--mono); font-size: 1rem; font-weight: 700; margin: 0 0 6px; }
+.letterhead .num .value.small { font-size: .78rem; font-weight: 400; color: var(--ink-2); }
+
+.patient dl { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px 20px; margin: 0 0 18px; }
+@media (min-width: 680px) { .patient dl { grid-template-columns: repeat(3, 1fr); } }
+.patient dl > div { display: flex; gap: 8px; align-items: baseline; border-bottom: 1px dotted var(--line-2); padding-bottom: 4px; }
+.patient dt { font-size: .7rem; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-3); white-space: nowrap; }
+.patient dd { margin: 0; font-size: .9rem; font-weight: 600; overflow-wrap: anywhere; }
+
+table.results { width: 100%; border-collapse: collapse; margin: 0 0 16px; }
+table.results th { text-align: left; font-size: .7rem; text-transform: uppercase; letter-spacing: .05em;
+  color: var(--ink-3); border-bottom: 1px solid var(--ink-2); padding: 6px 8px; }
+table.results th.num { text-align: right; }
+table.results td { padding: 7px 8px; border-bottom: 1px solid var(--line); font-size: .9rem; vertical-align: top; }
+table.results td.num { text-align: right; font-family: var(--mono); }
+table.results td.value { font-weight: 700; }
+table.results td.unit { font-size: .82rem; color: var(--ink-3); white-space: nowrap; }
+table.results td.test .method { display: block; font-size: .72rem; color: var(--ink-3); }
+table.results td.range { font-size: .82rem; }
+table.results td.range .rangetext { display: block; font-family: var(--mono); }
+table.results td.range .band, table.results td.range .src { display: block; font-size: .7rem; color: var(--ink-3); }
+table.results .flag { font-family: var(--mono); font-size: .72rem; font-weight: 700; letter-spacing: .04em; }
+table.results tr[data-outcome="high"] .flag, table.results tr[data-outcome="low"] .flag { color: var(--bad); }
+table.results tr[data-outcome="high"] .value, table.results tr[data-outcome="low"] .value { color: var(--bad); }
+table.results tr[data-outcome="no-range-configured"] .rangetext { color: var(--warn); }
+table.results tr[data-outcome="range-conflict"] .flag { color: var(--warn); }
+
+.notes, .comment { margin: 0 0 16px; }
+.notes h3, .comment h3 { font-size: .78rem; text-transform: uppercase; letter-spacing: .05em;
+  color: var(--ink-3); margin: 0 0 6px; }
+.notes ul { margin: 0; padding-left: 20px; }
+.notes li, .comment p { font-size: .86rem; color: var(--ink-2); }
+
+.signoff { display: flex; justify-content: space-between; gap: 28px; flex-wrap: wrap;
+  border-top: 1px solid var(--line); padding-top: 18px; margin-top: 18px; }
+.signoff .sig { padding-top: 26px; min-width: 220px; }
+.signoff .sig .name { font-weight: 700; margin: 0; font-size: .95rem; }
+.signoff .sig .quals { font-size: .78rem; color: var(--ink-3); margin: 0; }
+.signoff .sig .rule { font-size: .7rem; text-transform: uppercase; letter-spacing: .05em;
+  color: var(--ink-3); border-top: 1px solid var(--ink-2); margin: 8px 0 0; padding-top: 4px; }
+.signoff .qr { text-align: center; max-width: 200px; }
+.signoff .qr svg { display: block; margin: 0 auto 6px; }
+.signoff .qr .small { font-size: .7rem; color: var(--ink-3); margin: 0 0 2px; }
+.signoff .qr .mono { font-family: var(--mono); }
+
+.labfoot { font-size: .74rem; color: var(--ink-3); margin: 12px 0 0; line-height: 1.5; }
+.verifyline { font-size: .8rem; color: var(--ink-3); overflow-wrap: anywhere; }
+
+@media print {
+  .noprint { display: none !important; }
+  body { background: #fff; color: #000; }
+  .reportpage .wrap { max-width: none; padding: 0; }
+  .sheet { border: 0; padding: 0; margin: 0; background: #fff; }
+  .superseded, .amendment { border: 2px solid #000; border-radius: 0; background: #fff; }
+  .superseded h2, .amendment h2 { color: #000; }
+  table.results tr[data-outcome="high"] .flag, table.results tr[data-outcome="low"] .flag,
+  table.results tr[data-outcome="high"] .value, table.results tr[data-outcome="low"] .value { color: #000; }
+  table.results { page-break-inside: auto; }
+  table.results tr { page-break-inside: avoid; }
+  .signoff { page-break-inside: avoid; }
+}

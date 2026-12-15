@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>{{if .Report.ID}}Report {{.Report.ID}}{{else}}Report verification{{end}} · {{if .Report.Lab.Name}}{{.Report.Lab.Name}}{{else}}Lab report verification{{end}}</title>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<script src="/assets/theme-init.js"></script>
+<link rel="stylesheet" href="/assets/style.css">
+<link rel="stylesheet" href="/assets/accent.css">
+<link rel="stylesheet" href="/assets/report.css">
+</head>
+<body class="reportpage">
+
+<header class="topbar noprint">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Report verification <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="{{.Hub}}">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="verdict noprint" data-outcome="{{.Verify.Outcome}}">
+    <h1>{{.Verify.Headline}}</h1>
+    <p>{{.Verify.Explanation}}</p>
+    {{if .Verify.Fingerprint}}
+    <dl class="proof">
+      <dt>Signing key fingerprint</dt><dd><code>{{.Verify.Fingerprint}}</code></dd>
+      {{if .Fingerprint}}<dt>This instance's key</dt><dd><code>{{.Fingerprint}}</code></dd>{{end}}
+      <dt>Report digest (SHA-256)</dt><dd><code class="digest">{{.Verify.Digest}}</code></dd>
+    </dl>
+    {{end}}
+    <p class="small">What this can and cannot tell you: a valid signature proves the report came from the holder of this laboratory's signing key and that not one character has been altered since it was signed. It does not prove the result is clinically correct, that the right sample was tested, or that the reference ranges used were the right ones. Those remain the laboratory's responsibility.</p>
+  </section>
+
+  {{if .Report.ID}}
+  {{if .HasAmended}}
+  <section class="superseded">
+    <h2>This report has been amended</h2>
+    <p>A corrected report, <strong>{{.AmendedBy.ID}}</strong>, was issued on {{.AmendedBy.IssuedPrint}} and replaces this one.</p>
+    <p><strong>Reason given:</strong> {{.AmendedBy.AmendmentReason}}</p>
+    <p>Do not act on this copy. Ask the laboratory for report {{.AmendedBy.ID}}.</p>
+  </section>
+  {{end}}
+
+  {{if .Report.AmendsID}}
+  <section class="amendment">
+    <h2>Amended report &mdash; amendment {{.Report.Amendment}}</h2>
+    <p>This report corrects <strong>{{.Report.AmendsID}}</strong>, issued on {{.Report.AmendsIssuedPrint}}. The original has not been changed or withdrawn; it remains in the laboratory's register exactly as it was issued.</p>
+    <p><strong>Reason for the amendment:</strong> {{.Report.AmendmentReason}}</p>
+  </section>
+  {{end}}
+
+  <article class="sheet">
+
+    <header class="letterhead">
+      <div class="who">
+        <h2>{{.Report.Lab.Name}}</h2>
+        {{if .Report.Lab.Address}}<p class="addr">{{nl2br .Report.Lab.Address}}</p>{{end}}
+        <p class="contact">
+          {{if .Report.Lab.Phone}}<span>{{.Report.Lab.Phone}}</span>{{end}}
+          {{if .Report.Lab.Email}}<span>{{.Report.Lab.Email}}</span>{{end}}
+        </p>
+        {{if .Report.Lab.RegistrationNumber}}
+        <p class="reg">{{if .Report.Lab.RegistrationLabel}}{{.Report.Lab.RegistrationLabel}}{{else}}Registration{{end}}: {{.Report.Lab.RegistrationNumber}}</p>
+        {{end}}
+      </div>
+      <div class="num">
+        <p class="label">Report number</p>
+        <p class="value">{{.Report.ID}}</p>
+        <p class="label">Issued</p>
+        <p class="value small">{{.Report.IssuedPrint}}</p>
+      </div>
+    </header>
+
+    <section class="patient">
+      <dl>
+        <div><dt>Patient</dt><dd>{{.Report.Patient.Name}}</dd></div>
+        <div><dt>Reference</dt><dd>{{if .Report.Patient.Ref}}{{.Report.Patient.Ref}}{{else}}&mdash;{{end}}</dd></div>
+        <div><dt>Age</dt><dd>{{.Report.Patient.AgeText}}</dd></div>
+        <div><dt>Sex</dt><dd>{{.Report.Patient.Sex.Label}}</dd></div>
+        <div><dt>Referred by</dt><dd>{{if .Report.Referrer}}{{.Report.Referrer}}{{else}}&mdash;{{end}}</dd></div>
+        <div><dt>Sample</dt><dd>{{if .Report.SampleType}}{{.Report.SampleType}}{{else}}&mdash;{{end}}</dd></div>
+        <div><dt>Collected</dt><dd>{{.Report.CollectedOn.Print}}{{if .Report.CollectedTime}} at {{.Report.CollectedTime}}{{end}}</dd></div>
+        <div><dt>Received</dt><dd>{{.Report.ReceivedOn.Print}}</dd></div>
+        <div><dt>Reported</dt><dd>{{.Report.ReportedOn.Print}}</dd></div>
+      </dl>
+    </section>
+
+    <table class="results">
+      <thead>
+        <tr>
+          <th>Investigation</th>
+          <th class="num">Result</th>
+          <th>Unit</th>
+          <th class="flagcol">Flag</th>
+          <th>Reference range</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range .Report.Findings}}
+        <tr data-outcome="{{.Outcome}}">
+          <td class="test">
+            {{.TestName}}
+            {{if .Method}}<span class="method">{{.Method}}</span>{{end}}
+          </td>
+          <td class="num value">{{.Value}}</td>
+          <td class="unit">{{.Unit}}</td>
+          <td class="flagcol"><span class="flag">{{.Flag}}</span></td>
+          <td class="range">
+            <span class="rangetext">{{.RangeText}}</span>
+            {{if .RangeBand}}<span class="band">{{.RangeBand}}</span>{{end}}
+            {{if .RangeSource}}<span class="src">Source: {{.RangeSource}}</span>{{end}}
+            {{if .RangeNote}}<span class="src">{{.RangeNote}}</span>{{end}}
+          </td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+
+    {{if .Report.Notes}}
+    <section class="notes">
+      <h3>Notes on this report</h3>
+      <ul>{{range .Report.Notes}}<li>{{.}}</li>{{end}}</ul>
+    </section>
+    {{end}}
+
+    {{if .Report.Comment}}
+    <section class="comment">
+      <h3>Comment</h3>
+      <p>{{nl2br .Report.Comment}}</p>
+    </section>
+    {{end}}
+
+    <footer class="signoff">
+      <div class="sig">
+        {{if .Report.Lab.Pathologist}}
+        <p class="name">{{.Report.Lab.Pathologist}}</p>
+        {{if .Report.Lab.PathologistQuals}}<p class="quals">{{.Report.Lab.PathologistQuals}}</p>{{end}}
+        {{if .Report.Lab.PathologistReg}}<p class="quals">Registration: {{.Report.Lab.PathologistReg}}</p>{{end}}
+        {{else}}
+        <p class="name">&mdash;</p>
+        {{end}}
+        <p class="rule">Signed for the laboratory</p>
+      </div>
+      <div class="qr">
+        {{if .QR}}{{.QR}}{{else}}<p class="small">{{.QRError}}</p>{{end}}
+        <p class="small">Scan to verify this report against the laboratory's own record.</p>
+        <p class="small mono">Key {{.Verify.Fingerprint}}</p>
+      </div>
+    </footer>
+
+    {{if .Report.Lab.Footer}}
+    <p class="labfoot">{{nl2br .Report.Lab.Footer}}</p>
+    {{end}}
+
+    <p class="labfoot">Reference ranges printed above are this laboratory's own, set and verified by this laboratory for its own methods and analysers. Where a range is shown as &ldquo;no range configured&rdquo;, none was set for that test and the result carries no high or low flag &mdash; it has not been assessed as normal. Results must be interpreted by a physician in the clinical context.</p>
+
+  </article>
+
+  <p class="verifyline noprint">This page is served by the laboratory's own copy of the tool. Verification address: <code>{{.Report.Lab.BaseURL}}/r/{{.Report.ID}}</code></p>
+  {{end}}
+
+</main>
+
+<footer class="foot noprint">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span><a href="{{.Hub}}">All tools</a></span>
+  </div>
+</footer>
+
+<script src="/assets/ui.js"></script>
+</body>
+</html>
